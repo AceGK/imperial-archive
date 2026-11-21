@@ -232,7 +232,7 @@ export function siteJsonLd() {
       "@type": "WebSite",
       "@id": absoluteUrl("/#website"),
       name: SITE_NAME,
-      alternateName: ["ImperialArchive", "Imperial Archive 40k"],
+      alternateName: ["The Imperial Archive", "ImperialArchive", "Imperial Archive 40k"],
       url: SITE_URL,
       description: SITE_DESCRIPTION,
       inLanguage: "en",
