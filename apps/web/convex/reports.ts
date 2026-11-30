@@ -196,6 +196,23 @@ export const isAdmin = query({
   handler: async (ctx) => isAdminUser(ctx),
 });
 
+/** How many reports still need attention, for the admin dashboard */
+export const openCount = query({
+  args: {},
+  handler: async (ctx) => {
+    if (!(await isAdminUser(ctx))) throw new Error("Not allowed");
+    const [fresh, inProgress] = await Promise.all(
+      (["new", "inProgress"] as const).map((status) =>
+        ctx.db
+          .query("reports")
+          .withIndex("by_status", (q) => q.eq("status", status))
+          .collect(),
+      ),
+    );
+    return { new: fresh.length, inProgress: inProgress.length };
+  },
+});
+
 /** Newest first, a page at a time, optionally one status and/or type */
 export const list = query({
   args: {

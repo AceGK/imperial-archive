@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import InfoHeader from "@/components/modules/InfoHeader";
+import SectionHeader from "@/components/modules/Account/SectionHeader";
 import AdminStats from "@/components/modules/AdminStats";
 
-export const metadata: Metadata = {
-  title: "Stats",
-  robots: { index: false, follow: false },
-};
+export const metadata: Metadata = { title: "Stats" };
 
 export default function StatsAdminPage() {
   return (
-    <main>
-      <section className="container row__md">
-        <InfoHeader label="Adeptus Administratum · Admin" title="Stats" />
-        <AdminStats />
-      </section>
-    </main>
+    <>
+      <SectionHeader title="Stats" description="Signups, tracked books and each account's activity" />
+      <AdminStats />
+    </>
   );
 }

@@ -10,17 +10,28 @@ import Avatar from "@/components/ui/Avatar";
 import SignOutIcon from "@/components/icons/account/sign-out.svg";
 import SidebarCollapseIcon from "@/components/icons/sidebar-left-collapse.svg";
 import SidebarExpandIcon from "@/components/icons/sidebar-left-expand.svg";
-import { accountNav } from "./nav";
+import { accountNav, type AccountNavItem } from "./nav";
 import { SIDEBAR_COOKIE } from "./sidebar";
 import { formatDate } from "./utils";
 import styles from "./styles.module.scss";
 
+/**
+ * The sidebar layout for a signed-in section: the account pages by default,
+ * and the admin pages with their own `nav`, `root` and `label`.
+ */
 export default function AccountShell({
   children,
   initialCollapsed = false,
+  nav = accountNav,
+  root = "/account",
+  label = "Account",
 }: {
   children: ReactNode;
   initialCollapsed?: boolean;
+  nav?: { items: AccountNavItem[] }[];
+  /** The section's dashboard, which is only active on its own page */
+  root?: string;
+  label?: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -32,11 +43,12 @@ export default function AccountShell({
   const toggleCollapsed = () => {
     const next = !collapsed;
     setCollapsed(next);
-    document.cookie = `${SIDEBAR_COOKIE}=${next ? "collapsed" : "expanded"}; path=/account; max-age=31536000; samesite=lax`;
+    // scoped to the section, so the account and admin sidebars remember their own state
+    document.cookie = `${SIDEBAR_COOKIE}=${next ? "collapsed" : "expanded"}; path=${root}; max-age=31536000; samesite=lax`;
   };
 
   const isActive = (href: string) =>
-    href === "/account" ? pathname === href : pathname.startsWith(href);
+    href === root ? pathname === href : pathname.startsWith(href);
 
   const handleSignOut = async () => {
     await signOut();
@@ -71,8 +83,8 @@ export default function AccountShell({
           </div>
         </div>
 
-        <nav className={styles.nav} aria-label="Account">
-          {accountNav.map((group, i) => (
+        <nav className={styles.nav} aria-label={label}>
+          {nav.map((group, i) => (
             <div key={i} className={styles.navGroup}>
               <ul>
                 {group.items.map(({ href, label, icon: Icon, comingSoon }) => (

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@convex/_generated/api";
 import SignOutIcon from "@/components/icons/account/sign-out.svg";
+import AdminIcon from "@/components/icons/shield.svg";
 import { accountNav } from "@/components/modules/Account/nav";
 import Avatar from "@/components/ui/Avatar";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -15,6 +16,7 @@ import styles from "./AccountMenu.module.scss";
 export default function AccountMenu() {
   const { isAuthenticated } = useConvexAuth();
   const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : "skip");
+  const isAdmin = useQuery(api.reports.isAdmin, isAuthenticated ? {} : "skip");
   const { signOut } = useAuthActions();
   const router = useRouter();
   const pathname = usePathname();
@@ -65,6 +67,20 @@ export default function AccountMenu() {
             ))}
           </div>
         ))}
+
+        {isAdmin && (
+          <>
+            <Dropdown.Separator />
+            <Dropdown.Item
+              className={styles.item}
+              active={pathname.startsWith("/admin")}
+              onSelect={() => router.push("/admin")}
+            >
+              <AdminIcon className={styles.icon} />
+              <span>Admin</span>
+            </Dropdown.Item>
+          </>
+        )}
 
         <Dropdown.Separator />
         <Dropdown.Item className={`${styles.item} ${styles.signOut}`} onSelect={handleSignOut}>
