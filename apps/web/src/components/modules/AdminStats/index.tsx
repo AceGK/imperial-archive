@@ -48,8 +48,17 @@ function Stat({ label, value, note }: { label: string; value: number; note?: str
   );
 }
 
-function UsersTable({ users, showEmails }: { users: UserRow[]; showEmails: boolean }) {
+function UsersTable({ users }: { users: UserRow[] }) {
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "signedUp", desc: true });
+  // emails are masked until revealed one at a time, so screenshots and screen
+  // shares don't show addresses
+  const [revealed, setRevealed] = useState<Set<string>>(new Set());
+  const toggleEmail = (id: string) =>
+    setRevealed((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   const sorted = useMemo(() => {
     const dir = sort.desc ? -1 : 1;
@@ -89,7 +98,19 @@ function UsersTable({ users, showEmails }: { users: UserRow[]; showEmails: boole
           {sorted.map((u) => (
             <tr key={u.id} className={u.lastActive === null ? styles.inactive : undefined}>
               <td className={styles.email}>
-                {u.email === null ? "(no email)" : showEmails ? u.email : maskEmail(u.email)}
+                {u.email === null ? (
+                  "(no email)"
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.emailToggle}
+                    onClick={() => toggleEmail(u.id)}
+                    aria-pressed={revealed.has(u.id)}
+                    title={revealed.has(u.id) ? "Hide email" : "Show email"}
+                  >
+                    {revealed.has(u.id) ? u.email : maskEmail(u.email)}
+                  </button>
+                )}
                 {!u.verified && <span className={styles.tag}>Unverified</span>}
               </td>
               <td>{dateFormat.format(u.signedUp)}</td>
@@ -164,8 +185,6 @@ export default function AdminStats() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  // masked by default, so screenshots and screen shares don't show addresses
-  const [showEmails, setShowEmails] = useState(false);
 
   // loaded once on demand rather than subscribed, so it doesn't re-run on every tracking click
   const load = useCallback(async () => {
@@ -285,13 +304,9 @@ export default function AdminStats() {
       </section>
 
       <section className={styles.block} aria-labelledby="stats-people">
-        <div className={styles.toolbar}>
-          <h2 id="stats-people" className={styles.heading}>Accounts</h2>
-          <Button variant="secondary" size="sm" onClick={() => setShowEmails((s) => !s)}>
-            {showEmails ? "Hide emails" : "Show emails"}
-          </Button>
-        </div>
-        <UsersTable users={stats.users} showEmails={showEmails} />
+        <h2 id="stats-people" className={styles.heading}>Accounts</h2>
+        <p className={styles.note}>Click an email to show or hide it.</p>
+        <UsersTable users={stats.users} />
       </section>
     </div>
   );
