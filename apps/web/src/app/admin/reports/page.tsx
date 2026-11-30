@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import InfoHeader from "@/components/modules/InfoHeader";
+import SectionHeader from "@/components/modules/Account/SectionHeader";
 import ReportsInbox from "@/components/modules/ReportsInbox";
 
-export const metadata: Metadata = {
-  title: "Reports",
-  robots: { index: false, follow: false },
-};
+export const metadata: Metadata = { title: "Reports" };
 
 export default function ReportsAdminPage() {
   return (
-    <main>
-      <section className="container row__md">
-        <InfoHeader label="Adeptus Administratum · Admin" title="Reports" />
-        <ReportsInbox />
-      </section>
-    </main>
+    <>
+      <SectionHeader title="Reports" description="Site issues, missing books and feedback from the forms" />
+      <ReportsInbox />
+    </>
   );
 }

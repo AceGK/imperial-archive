@@ -178,7 +178,8 @@ function describe(report: Doc<"reports">) {
     .join("\n\n");
 }
 
-async function isAdminUser(ctx: QueryCtx) {
+/** Whether the signed-in user's email is in ADMIN_EMAILS (also gates the admin stats) */
+export async function isAdminUser(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx);
   if (!userId) return false;
   const user = await ctx.db.get(userId);
@@ -193,6 +194,23 @@ async function isAdminUser(ctx: QueryCtx) {
 export const isAdmin = query({
   args: {},
   handler: async (ctx) => isAdminUser(ctx),
+});
+
+/** How many reports still need attention, for the admin dashboard */
+export const openCount = query({
+  args: {},
+  handler: async (ctx) => {
+    if (!(await isAdminUser(ctx))) throw new Error("Not allowed");
+    const [fresh, inProgress] = await Promise.all(
+      (["new", "inProgress"] as const).map((status) =>
+        ctx.db
+          .query("reports")
+          .withIndex("by_status", (q) => q.eq("status", status))
+          .collect(),
+      ),
+    );
+    return { new: fresh.length, inProgress: inProgress.length };
+  },
 });
 
 /** Newest first, a page at a time, optionally one status and/or type */
