@@ -7,6 +7,7 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@convex/_generated/api";
 import { getBookTitles, type BookTitle } from "@/app/admin/stats/actions";
 import Button from "@/components/ui/Button";
+import Timeline from "./Timeline";
 import styles from "./styles.module.scss";
 
 type Stats = FunctionReturnType<typeof api.admin.stats>;
@@ -15,7 +16,6 @@ type SortKey = Exclude<Extract<keyof UserRow, string>, "id" | "verified">;
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 const timeFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
-const weekFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
 const USER_COLUMNS: { key: SortKey; label: string; numeric?: boolean }[] = [
   { key: "email", label: "Email" },
@@ -172,7 +172,7 @@ export default function AdminStats() {
     setLoading(true);
     setError(false);
     try {
-      setStats(await convex.query(api.admin.stats, {}));
+      setStats(await convex.query(api.admin.stats, { tzOffset: new Date().getTimezoneOffset() }));
     } catch {
       setError(true);
     } finally {
@@ -189,8 +189,9 @@ export default function AdminStats() {
   if (error) return <p className={styles.note}>Couldn&apos;t load the stats.</p>;
   if (!stats) return <p className={styles.note}>Loading…</p>;
 
-  const { totals, weeks } = stats;
-  const maxWeek = Math.max(1, ...weeks.map((w) => w.signups));
+  const { totals } = stats;
+  const maxLibrary = Math.max(1, ...stats.library.map((b) => b.accounts));
+  const percent = (n: number) => (totals.users ? `${Math.round((n / totals.users) * 100)}% of accounts` : undefined);
 
   return (
     <div className={styles.stats}>
@@ -206,15 +207,26 @@ export default function AdminStats() {
         <div className={styles.grid}>
           <Stat label="Accounts" value={totals.users} note={`${totals.verified} verified`} />
           <Stat label="New this week" value={totals.newThisWeek} />
-          <Stat label="Have tracked anything" value={totals.active} />
+          <Stat label="Have done anything" value={totals.active} note={percent(totals.active)} />
+          <Stat label="Came back" value={totals.returning} note="Active on 2 or more days" />
           <Stat label="Active this week" value={totals.activeThisWeek} />
         </div>
+      </section>
+
+      <section className={styles.block} aria-labelledby="stats-timeline">
+        <h2 id="stats-timeline" className={styles.heading}>Over time</h2>
+        <Timeline timeline={stats.timeline} activeDays={stats.activeDays} />
       </section>
 
       <section className={styles.block} aria-labelledby="stats-books">
         <h2 id="stats-books" className={styles.heading}>Tracking</h2>
         <div className={styles.grid}>
           <Stat label="Books tracked" value={totals.tracked} note={`${totals.distinctBooks} different books`} />
+          <Stat
+            label="Typical library"
+            value={totals.medianTracked}
+            note="Median books per active account"
+          />
           <Stat label="Want to read" value={totals.want} />
           <Stat label="Reading" value={totals.reading} />
           <Stat label="Read" value={totals.read} />
@@ -224,18 +236,48 @@ export default function AdminStats() {
         </div>
       </section>
 
-      <section className={styles.block} aria-labelledby="stats-weeks">
-        <h2 id="stats-weeks" className={styles.heading}>Signups per week</h2>
-        <ol className={styles.bars}>
-          {weeks.map((w) => (
-            <li key={w.start} className={styles.bar}>
-              <span className={styles.barValue}>{w.signups || ""}</span>
-              <span className={styles.barFill} style={{ height: `${(w.signups / maxWeek) * 100}%` }} />
-              <span className={styles.barLabel}>{weekFormat.format(w.start)}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <div className={styles.pair}>
+        <section className={styles.block} aria-labelledby="stats-library">
+          <h2 id="stats-library" className={styles.heading}>Library sizes</h2>
+          <p className={styles.note}>Accounts by how many books they&apos;ve tracked</p>
+          <dl className={styles.hbars}>
+            {stats.library.map((b) => (
+              <div key={b.label} className={styles.hbar}>
+                <dt>{b.label}</dt>
+                <dd>
+                  <span className={styles.hbarFill} style={{ width: `${(b.accounts / maxLibrary) * 100}%` }} />
+                  <span className={styles.hbarValue}>{b.accounts}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className={styles.block} aria-labelledby="stats-domains">
+          <h2 id="stats-domains" className={styles.heading}>Email providers</h2>
+          <p className={styles.note}>A quick check for unusual clusters of signups</p>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Domain</th>
+                  <th className={styles.num}>Accounts</th>
+                  <th className={styles.num}>Active</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.domains.map((d) => (
+                  <tr key={d.domain}>
+                    <td>{d.domain}</td>
+                    <td className={styles.num}>{d.accounts}</td>
+                    <td className={styles.num}>{d.active || ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
 
       <section className={styles.block} aria-labelledby="stats-top">
         <h2 id="stats-top" className={styles.heading}>Most tracked books</h2>
