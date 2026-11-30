@@ -31,6 +31,13 @@ const USER_COLUMNS: { key: SortKey; label: string; numeric?: boolean }[] = [
   { key: "listBooks", label: "In lists", numeric: true },
 ];
 
+/** "fo•••••@gmail.com": enough to spot odd domains without putting addresses on screen */
+function maskEmail(email: string) {
+  const at = email.lastIndexOf("@");
+  if (at < 1) return "•••••";
+  return `${email.slice(0, Math.min(2, at))}•••••${email.slice(at)}`;
+}
+
 function Stat({ label, value, note }: { label: string; value: number; note?: string }) {
   return (
     <div className={styles.stat}>
@@ -41,7 +48,7 @@ function Stat({ label, value, note }: { label: string; value: number; note?: str
   );
 }
 
-function UsersTable({ users }: { users: UserRow[] }) {
+function UsersTable({ users, showEmails }: { users: UserRow[]; showEmails: boolean }) {
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "signedUp", desc: true });
 
   const sorted = useMemo(() => {
@@ -82,7 +89,7 @@ function UsersTable({ users }: { users: UserRow[] }) {
           {sorted.map((u) => (
             <tr key={u.id} className={u.lastActive === null ? styles.inactive : undefined}>
               <td className={styles.email}>
-                {u.email ?? "(no email)"}
+                {u.email === null ? "(no email)" : showEmails ? u.email : maskEmail(u.email)}
                 {!u.verified && <span className={styles.tag}>Unverified</span>}
               </td>
               <td>{dateFormat.format(u.signedUp)}</td>
@@ -157,6 +164,8 @@ export default function AdminStats() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  // masked by default, so screenshots and screen shares don't show addresses
+  const [showEmails, setShowEmails] = useState(false);
 
   // loaded once on demand rather than subscribed, so it doesn't re-run on every tracking click
   const load = useCallback(async () => {
@@ -234,8 +243,13 @@ export default function AdminStats() {
       </section>
 
       <section className={styles.block} aria-labelledby="stats-people">
-        <h2 id="stats-people" className={styles.heading}>Accounts</h2>
-        <UsersTable users={stats.users} />
+        <div className={styles.toolbar}>
+          <h2 id="stats-people" className={styles.heading}>Accounts</h2>
+          <Button variant="secondary" size="sm" onClick={() => setShowEmails((s) => !s)}>
+            {showEmails ? "Hide emails" : "Show emails"}
+          </Button>
+        </div>
+        <UsersTable users={stats.users} showEmails={showEmails} />
       </section>
     </div>
   );
