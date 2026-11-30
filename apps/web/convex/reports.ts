@@ -178,7 +178,8 @@ function describe(report: Doc<"reports">) {
     .join("\n\n");
 }
 
-async function isAdminUser(ctx: QueryCtx) {
+/** Whether the signed-in user's email is in ADMIN_EMAILS (also gates the admin stats) */
+export async function isAdminUser(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx);
   if (!userId) return false;
   const user = await ctx.db.get(userId);
